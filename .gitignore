@@ -1,0 +1,14 @@
+.lake/
+.venv/
+__pycache__/
+*.olean
+*.ilean
+*.trace
+*.log
+.env
+.env.*
+*.key
+*.pem
+.submit-state-*
+auth*.json
+display-reports*.json
