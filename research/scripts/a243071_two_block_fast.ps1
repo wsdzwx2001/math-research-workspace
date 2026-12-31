@@ -63,7 +63,7 @@ public static class A243071TwoBlockSearch
         int bound = 0;
         while ((root * power3) <= (value << bound))
         {
-            if (rank + bound + BitOperations.Log2((uint)primes[rank]) + 1 >= 128)
+            if (rank + bound + 3 >= 128)
                 throw new ArgumentException("Rank and depth exceed the integer range.");
             if (bound != 0)
             {
@@ -106,9 +106,9 @@ public static class A243071TwoBlockSearch
         int nextResidue = 2 * residue + 1 + Modulus;
         for (int rank = 3; rank <= limit; rank++)
         {
-            UInt128 child = n * (uint)primes[rank];
             UInt128 childValue = nextValue - two[rank];
-            if (child > childValue) break;
+            if (n > childValue / (uint)primes[rank]) break;
+            UInt128 child = n * (uint)primes[rank];
             Visit(child, childValue, (nextResidue - twoMod[rank]) % Modulus, rank, remaining - 1);
         }
     }
@@ -138,3 +138,4 @@ public static class A243071TwoBlockSearch
 }
 "@
 [A243071TwoBlockSearch]::Run($MinRank, $MaxRank)
+
