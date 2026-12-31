@@ -34,15 +34,83 @@ def search_largest_rank(largest: int, primes: list[int]) -> tuple[int, int, list
     return nodes, deepest, fixed_points
 
 
+
+def three_block_exponents(bound: int) -> list[list[int]]:
+    """For each residue of a(m)-1 modulo 243, list possible positive exponents."""
+    modulus = 3**5
+    exponents = [[] for _ in range(modulus)]
+    for e in range(1, bound + 1):
+        reduced_modulus = 3 ** min(e, 5)
+        required = -pow(2, -e, reduced_modulus) % reduced_modulus
+        for residue in range(required, modulus, reduced_modulus):
+            exponents[residue].append(e)
+    return exponents
+
+
+def search_three_blocks(largest: int, primes: list[int]) -> tuple[int, int, list[int]]:
+    """Branch only over primes >= 5, then check all possible terminal powers of 3."""
+    root = primes[largest]
+    root_value = (1 << (largest + 1)) - 1
+    if root_value < root:
+        return 0, 0, []
+
+    bound = 0
+    scaled_n, scaled_value = root, root_value
+    # Each prime extension multiplies n by at least 3 and a(n) by at most 2.
+    while 3 * scaled_n <= 2 * scaled_value:
+        bound += 1
+        scaled_n *= 3
+        scaled_value *= 2
+
+    exponents = three_block_exponents(bound)
+    powers_of_three = [3**e for e in range(bound + 1)]
+    powers_of_two = [1 << rank for rank in range(largest + 1)]
+    prefixes = tested = 0
+    fixed_points = []
+
+    def visit(n: int, value: int, rank_limit: int, remaining: int) -> None:
+        nonlocal prefixes, tested
+        prefixes += 1
+        if n == value:
+            fixed_points.append(n)
+            return
+
+        for e in exponents[(value - 1) % len(exponents)]:
+            if e > remaining:
+                break
+            tested += 1
+            candidate = ((value - 1) << e) + 1
+            if candidate == n * powers_of_three[e]:
+                fixed_points.append(candidate)
+
+        if not remaining:
+            return
+        twice_plus_one = 2 * value + 1
+        for rank in range(2, rank_limit + 1):
+            child = n * primes[rank]
+            child_value = twice_plus_one - powers_of_two[rank]
+            if child_value < child:
+                break
+            visit(child, child_value, rank, remaining - 1)
+
+    visit(root, root_value, largest, bound)
+    return prefixes, tested, fixed_points
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--min-rank", type=int, default=1)
     parser.add_argument("--max-rank", type=int, default=30)
+    parser.add_argument("--method", choices=("tree", "three-block"), default="tree")
     args = parser.parse_args()
     if not 1 <= args.min_rank <= args.max_rank:
         parser.error("require 1 <= --min-rank <= --max-rank")
 
     primes = first_primes(args.max_rank + 1)
     for largest in range(args.min_rank, args.max_rank + 1):
-        nodes, deepest, fixed_points = search_largest_rank(largest, primes)
-        print(f"{largest}: p={primes[largest]}, nodes={nodes}, depth={deepest}, fixed={fixed_points}", flush=True)
+        if args.method == "tree":
+            nodes, deepest, fixed_points = search_largest_rank(largest, primes)
+            counts = f"nodes={nodes}, depth={deepest}"
+        else:
+            prefixes, tested, fixed_points = search_three_blocks(largest, primes)
+            counts = f"prefixes={prefixes}, tested={tested}"
+        print(f"{largest}: p={primes[largest]}, {counts}, fixed={fixed_points}", flush=True)
