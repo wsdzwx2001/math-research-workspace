@@ -15,3 +15,7 @@
 后续已用 `research/scripts/vc2_nine_leaves.py` 实际生成整个分支树：2075个叶子、2075个不同位集，深度0/1/2/3的叶子数分别为207/1133/727/8，最大深度3；每个叶子完整假设数≤163。该脚本依赖先生成 `work-scratch/vc2_five_orbits.txt`。这一检验仍不构成共享解码表或 Lean 证明。
 
 对2075个叶子进一步做对称判重：把每个坐标的两种标签建成一对相连顶点，把每个函数建成连接其9个标签顶点的行顶点；用两种顶点颜色区分标签与行。保持颜色的图同构恰对应坐标置换和逐坐标翻转。igraph/Bliss 正规标号得到 1793 个等价类（1538类只在列表出现1次、235类2次、15类3次、4类4次、1类6次）。这只是 Python/第三方工具判重，尚需独立证明或Lean验证；完整解码表依旧缺失。脚本 `research/scripts/vc2_nine_isomorphism.py` 依赖 igraph 和前述生成的叶子文件。
+
+## 后续状态（2026-12-31）
+
+重新用官方 CLI 查询时，`L-sample-compression-nine-point-vc-two` 已为 **proved**（当前显示 124 分），出现 `verified_proof`。官方证明库的 `origin/main` 已公开 `lean/Conjectures/SampleCompression/NinePointVcTwo.lean`，并包含 `Base`、`Bridge`、`Classify4`、`Classify5`、`Classify5a` 和 `Data0` 至 `Data71`（`Data34` 分为 `x0` 至 `x4`）。顶层入口归约到 72 个菜单数据。题目既已关闭，本机停止提交；126 行局部表、2075 个叶子与 1793 个轨道仅保留为中间研究记录，本账号没有上传或获得该题裁决。此前记录中的“open”是历史状态。
