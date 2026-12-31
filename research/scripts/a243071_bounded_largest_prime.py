@@ -35,6 +35,15 @@ def search_largest_rank(largest: int, primes: list[int]) -> tuple[int, int, list
 
 
 
+def extension_bound(root: int, root_value: int) -> int:
+    """Bound the number of factors appended to a single prime root."""
+    bound = 0
+    while 3 * root <= 2 * root_value:
+        bound += 1
+        root *= 3
+        root_value *= 2
+    return bound
+
 def three_block_exponents(bound: int) -> list[list[int]]:
     """For each residue of a(m)-1 modulo 243, list possible positive exponents."""
     modulus = 3**5
@@ -54,13 +63,7 @@ def search_three_blocks(largest: int, primes: list[int]) -> tuple[int, int, list
     if root_value < root:
         return 0, 0, []
 
-    bound = 0
-    scaled_n, scaled_value = root, root_value
-    # Each prime extension multiplies n by at least 3 and a(n) by at most 2.
-    while 3 * scaled_n <= 2 * scaled_value:
-        bound += 1
-        scaled_n *= 3
-        scaled_value *= 2
+    bound = extension_bound(root, root_value)
 
     exponents = three_block_exponents(bound)
     powers_of_three = [3**e for e in range(bound + 1)]
@@ -96,11 +99,74 @@ def search_three_blocks(largest: int, primes: list[int]) -> tuple[int, int, list
     visit(root, root_value, largest, bound)
     return prefixes, tested, fixed_points
 
+TWO_BLOCK_MODULUS = 3**5 * 5**3
+
+
+def two_block_candidates(root: int, root_value: int, bound: int) -> list[list[tuple[int, int, int]]]:
+    """Bucket possible (total exponent, multiplier, offset) by a(m) residue."""
+    buckets = [[] for _ in range(TWO_BLOCK_MODULUS)]
+    for total in range(1, bound + 1):
+        for f in range(total + 1):
+            e = total - f
+            multiplier = 3**e * 5**f
+            if root * multiplier > root_value << total:
+                break
+            modulus = 3 ** min(e, 5) * 5 ** min(f, 3)
+            offset = (1 << (e + 1)) + 1
+            required = (3 - offset * pow(2, -total, modulus)) % modulus
+            for residue in range(required, TWO_BLOCK_MODULUS, modulus):
+                buckets[residue].append((total, multiplier, offset))
+    return buckets
+
+
+def search_two_blocks(largest: int, primes: list[int]) -> tuple[int, int, list[int]]:
+    """Branch over primes >= 7, then recover the terminal 3 and 5 powers."""
+    if largest < 3:
+        return search_three_blocks(largest, primes)
+    root = primes[largest]
+    root_value = (1 << (largest + 1)) - 1
+    if root_value < root:
+        return 0, 0, []
+
+    bound = extension_bound(root, root_value)
+    buckets = two_block_candidates(root, root_value, bound)
+    powers_of_two = [1 << rank for rank in range(largest + 1)]
+    prefixes = tested = 0
+    fixed_points = []
+
+    def visit(n: int, value: int, rank_limit: int, remaining: int) -> None:
+        nonlocal prefixes, tested
+        prefixes += 1
+        if n == value:
+            fixed_points.append(n)
+            return
+        if not remaining:
+            return
+
+        for total, multiplier, offset in buckets[value % TWO_BLOCK_MODULUS]:
+            if total > remaining:
+                break
+            tested += 1
+            candidate = ((value - 3) << total) + offset
+            if candidate == n * multiplier:
+                fixed_points.append(candidate)
+
+        twice_plus_one = 2 * value + 1
+        for rank in range(3, rank_limit + 1):
+            child = n * primes[rank]
+            child_value = twice_plus_one - powers_of_two[rank]
+            if child_value < child:
+                break
+            visit(child, child_value, rank, remaining - 1)
+
+    visit(root, root_value, largest, bound)
+    return prefixes, tested, fixed_points
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--min-rank", type=int, default=1)
     parser.add_argument("--max-rank", type=int, default=30)
-    parser.add_argument("--method", choices=("tree", "three-block"), default="tree")
+    parser.add_argument("--method", choices=("tree", "three-block", "two-block"), default="tree")
     args = parser.parse_args()
     if not 1 <= args.min_rank <= args.max_rank:
         parser.error("require 1 <= --min-rank <= --max-rank")
@@ -111,6 +177,7 @@ if __name__ == "__main__":
             nodes, deepest, fixed_points = search_largest_rank(largest, primes)
             counts = f"nodes={nodes}, depth={deepest}"
         else:
-            prefixes, tested, fixed_points = search_three_blocks(largest, primes)
+            search = search_two_blocks if args.method == "two-block" else search_three_blocks
+            prefixes, tested, fixed_points = search(largest, primes)
             counts = f"prefixes={prefixes}, tested={tested}"
         print(f"{largest}: p={primes[largest]}, {counts}, fixed={fixed_points}", flush=True)

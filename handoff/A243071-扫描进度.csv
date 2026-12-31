@@ -2,3 +2,5 @@ task_id,statement_sha256,first_rank,last_rank,last_prime,method,odd_fixed_points
 L-oeis-a243071,c2d589afc41b78ce5eae358d1ec097a3b711a0174cd67a19f56432a6564ca96d,1,44,197,ordered-tree,3
 L-oeis-a243071,c2d589afc41b78ce5eae358d1ec097a3b711a0174cd67a19f56432a6564ca96d,45,45,199,three-block,none
 L-oeis-a243071,c2d589afc41b78ce5eae358d1ec097a3b711a0174cd67a19f56432a6564ca96d,46,46,211,three-block,none
+L-oeis-a243071,c2d589afc41b78ce5eae358d1ec097a3b711a0174cd67a19f56432a6564ca96d,47,47,223,two-block,none
+L-oeis-a243071,c2d589afc41b78ce5eae358d1ec097a3b711a0174cd67a19f56432a6564ca96d,48,48,227,two-block,none
