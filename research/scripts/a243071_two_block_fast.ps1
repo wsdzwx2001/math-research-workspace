@@ -63,7 +63,7 @@ public static class A243071TwoBlockSearch
         int bound = 0;
         while ((root * power3) <= (value << bound))
         {
-            if (rank + bound + 3 >= 128)
+            if (rank + bound + 1 > 128)
                 throw new ArgumentException("Rank and depth exceed the integer range.");
             if (bound != 0)
             {
@@ -138,4 +138,5 @@ public static class A243071TwoBlockSearch
 }
 "@
 [A243071TwoBlockSearch]::Run($MinRank, $MaxRank)
+
 
