@@ -1,6 +1,7 @@
 param(
     [ValidateRange(3, 100)][int]$MinRank = 3,
-    [ValidateRange(3, 100)][int]$MaxRank = 12
+    [ValidateRange(3, 100)][int]$MaxRank = 12,
+    [ValidateRange(-1, 100)][int]$RootShard = -1
 )
 $ErrorActionPreference = "Stop"
 if ($MinRank -gt $MaxRank) { throw "MinRank must not exceed MaxRank." }
@@ -20,6 +21,7 @@ public static class A243071BigIntegerSearch
         { Shift = shift; Multiplier = multiplier; Offset = offset; }
     }
     private static int[] primes, twoMod;
+    private static int rootShard;
     private static BigInteger[] two;
     private static Pair[][] buckets;
     private static long prefixes, tested;
@@ -85,13 +87,13 @@ public static class A243071BigIntegerSearch
         return bound - 1;
     }
 
-    private static void Visit(BigInteger n, BigInteger a, int residue, int limit, int remaining)
+    private static void Visit(BigInteger n, BigInteger a, int residue, int limit, int remaining, bool isRoot = false)
     {
-        checked { prefixes++; }
-        if (a == n) { fixedPoints.Add(n); return; }
+        if (!isRoot || rootShard <= 0) checked { prefixes++; }
+        if (a == n) { if (!isRoot || rootShard <= 0) fixedPoints.Add(n); return; }
         if (remaining == 0) return;
         BigInteger baseValue = a - 3;
-        foreach (Pair pair in buckets[residue])
+        foreach (Pair pair in (isRoot && rootShard > 0 ? Array.Empty<Pair>() : buckets[residue]))
         {
             if (pair.Shift > remaining) break;
             checked { tested++; }
@@ -103,6 +105,7 @@ public static class A243071BigIntegerSearch
         int nextResidue = 2 * residue + 1 + Modulus;
         for (int rank = 3; rank <= limit; rank++)
         {
+            if (isRoot && rootShard >= 0 && rank != rootShard) continue;
             BigInteger childValue = nextValue - two[rank];
             if (n > childValue / (uint)primes[rank]) break;
             BigInteger child = n * (uint)primes[rank];
@@ -110,8 +113,9 @@ public static class A243071BigIntegerSearch
         }
     }
 
-    public static IEnumerable<string> Run(int low, int high)
+    public static IEnumerable<string> Run(int low, int high, int shard)
     {
+        rootShard = shard;
         primes = Primes(high + 1);
         two = new BigInteger[high + 1];
         twoMod = new int[high + 1];
@@ -127,14 +131,11 @@ public static class A243071BigIntegerSearch
             fixedPoints = new List<BigInteger>();
             BigInteger root = (uint)primes[rank], value = (two[rank] << 1) - 1;
             if (root <= value)
-                Visit(root, value, (2 * twoMod[rank] + Modulus - 1) % Modulus, rank, bound);
+                Visit(root, value, (2 * twoMod[rank] + Modulus - 1) % Modulus, rank, bound, true);
             yield return string.Format("{0}: p={1}, extra={2}, prefixes={3}, tested={4}, fixed=[{5}]",
                 rank, root, bound, prefixes, tested, string.Join(", ", fixedPoints));
         }
     }
 }
 "@
-[A243071BigIntegerSearch]::Run($MinRank, $MaxRank)
-
-
-
+[A243071BigIntegerSearch]::Run($MinRank, $MaxRank, $RootShard)
